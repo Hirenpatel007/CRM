@@ -63,5 +63,5 @@ A full-stack CRM system built with **Laravel 10**, **MySQL**, **HTML/CSS/JS**.
 
 ### Step 1: Clone Repository
 ```bash
-git clone https://github.com/your-username/crm-system.git
-cd crm-system
+git clone https://github.com/Hirenpatel007/CRM.git
+cd CRM
