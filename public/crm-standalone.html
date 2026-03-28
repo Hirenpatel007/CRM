@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CRM System — Standalone Demo</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        /* ─── VARIABLES ─────────────────────────── */
+        :root {
+            --primary:#4F46E5;--primary-light:#6366F1;--primary-dark:#4338CA;--primary-50:#EEF2FF;
+            --success:#10B981;--success-light:#D1FAE5;--danger:#EF4444;--danger-light:#FEE2E2;
+            --warning:#F59E0B;--warning-light:#FEF3C7;--info:#3B82F6;--info-light:#DBEAFE;
+            --purple:#8B5CF6;--gray-50:#F9FAFB;--gray-100:#F3F4F6;--gray-200:#E5E7EB;
+            --gray-300:#D1D5DB;--gray-400:#9CA3AF;--gray-500:#6B7280;--gray-600:#4B5563;
+            --gray-700:#374151;--gray-800:#1F2937;--gray-900:#111827;
+            --bg-body:#F1F5F9;--bg-card:#FFFFFF;--bg-sidebar:#1E293B;
+            --text-primary:#1F2937;--text-secondary:#6B7280;--text-white:#FFFFFF;
+            --border-color:#E5E7EB;--shadow:0 1px 3px rgba(0,0,0,.1);
+            --shadow-md:0 4px 6px -1px rgba(0,0,0,.1);--shadow-lg:0 10px 15px -3px rgba(0,0,0,.1);
+            --radius:8px;--radius-lg:12px;--radius-full:9999px;
+            --sidebar-width:250px;--topbar-height:60px;
+        }
+        *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+        html{font-size:14px;scroll-behavior:smooth}
+        body{font-family:'Inter',sans-serif;background:var(--bg-body);color:var(--text-primary);line-height:1.6;-webkit-font-smoothing:antialiased}
+        a{text-decoration:none;color:var(--primary);transition:all .2s}
+        a:hover{color:var(--primary-dark)}
+        ul{list-style:none}
+
+        /* ─── LAYOUT ─────────────────────────────── */
+        .app{display:flex;min-height:100vh}
+        .sidebar{width:var(--sidebar-width);height:100vh;background:var(--bg-sidebar);position:fixed;top:0;left:0;z-index:100;display:flex;flex-direction:column;transition:all .3s}
+        .sidebar-header{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid rgba(255,255,255,.08);height:var(--topbar-height)}
+        .sidebar-logo{display:flex;align-items:center;gap:10px;color:var(--text-white);font-size:1.15rem;font-weight:700}
+        .sidebar-logo i{font-size:1.3rem;color:var(--primary-light)}
+        .sidebar-nav{flex:1;overflow-y:auto;padding:10px 0}
+        .sidebar-nav::-webkit-scrollbar{width:3px}
+        .sidebar-nav::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:3px}
+        .nav-header{padding:16px 18px 6px;font-size:.65rem;text-transform:uppercase;letter-spacing:1.2px;color:var(--gray-500);font-weight:600}
+        .nav-item{margin:2px 8px}
+        .nav-link{display:flex;align-items:center;gap:10px;padding:9px 12px;color:#CBD5E1;border-radius:var(--radius);font-size:.88rem;font-weight:450;transition:all .2s;cursor:pointer}
+        .nav-link:hover{background:#334155;color:#fff}
+        .nav-link.active{background:var(--primary);color:#fff;font-weight:500}
+        .nav-link i{width:18px;text-align:center;font-size:.95rem}
+        .nav-badge{margin-left:auto;padding:2px 8px;border-radius:var(--radius-full);font-size:.68rem;font-weight:600;background:rgba(255,255,255,.15);color:#CBD5E1}
+        .nav-badge.warn{background:var(--warning);color:#000}
+        .nav-badge.ok{background:var(--success);color:#fff}
+        .nav-badge.bad{background:var(--danger);color:#fff}
+        .sidebar-footer{padding:12px 14px;border-top:1px solid rgba(255,255,255,.08)}
+        .sidebar-user{display:flex;align-items:center;gap:10px;padding:8px;border-radius:var(--radius);cursor:pointer}
+        .sidebar-user:hover{background:#334155}
+        .sidebar-user img{width:34px;height:34px;border-radius:50%;object-fit:cover}
+        .sidebar-user-name{color:#fff;font-weight:500;font-size:.85rem}
+        .sidebar-user-role{color:var(--gray-500);font-size:.7rem}
+
+        .main{flex:1;margin-left:var(--sidebar-width);transition:all .3s}
+        .topbar{height:var(--topbar-height);background:var(--bg-card);border-bottom:1px solid var(--border-color);display:flex;align-items:center;justify-content:space-between;padding:0 24px;position:sticky;top:0;z-index:50;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+        .topbar-left{display:flex;align-items:center;gap:14px}
+        .topbar-toggle{display:none;background:none;border:none;font-size:1.2rem;color:var(--text-secondary);cursor:pointer;padding:8px}
+        .topbar-search{position:relative;width:360px}
+        .topbar-search i{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--gray-400)}
+        .topbar-search input{width:100%;padding:8px 14px 8px 38px;border:1px solid var(--border-color);border-radius:var(--radius-full);font-size:.85rem;background:var(--gray-50);outline:none;font-family:inherit}
+        .topbar-search input:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-50)}
+        .topbar-right{display:flex;align-items:center;gap:8px}
+        .topbar-btn{width:38px;height:38px;display:flex;align-items:center;justify-content:center;border:none;background:var(--gray-100);border-radius:var(--radius);color:var(--text-secondary);cursor:pointer;font-size:.95rem;transition:all .2s;position:relative}
+        .topbar-btn:hover{background:var(--gray-200);color:var(--text-primary)}
+        .topbar-btn .badge-dot{position:absolute;top:6px;right:6px;width:8px;height:8px;background:var(--danger);border-radius:50%;border:2px solid var(--bg-card)}
+
+        .content{padding:24px;max-width:1500px}
+
+        /* ─── COMPONENTS ─────────────────────────── */
+        .page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;flex-wrap:wrap;gap:12px}
+        .page-header h1{font-size:1.4rem;font-weight:700;display:flex;align-items:center;gap:10px}
+        .page-header h1 i{color:var(--primary)}
+        .page-actions{display:flex;gap:8px}
+
+        .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:8px 16px;border:1px solid transparent;border-radius:var(--radius);font-size:.85rem;font-weight:500;cursor:pointer;transition:all .2s;font-family:inherit;white-space:nowrap}
+        .btn-primary{background:var(--primary);color:#fff;border-color:var(--primary)}
+        .btn-primary:hover{background:var(--primary-dark)}
+        .btn-secondary{background:var(--gray-100);color:var(--text-primary);border-color:var(--border-color)}
+        .btn-secondary:hover{background:var(--gray-200)}
+        .btn-success{background:var(--success);color:#fff}
+        .btn-danger{background:var(--danger);color:#fff}
+        .btn-outline{background:transparent;color:var(--primary);border-color:var(--primary)}
+        .btn-outline:hover{background:var(--primary);color:#fff}
+        .btn-sm{padding:6px 12px;font-size:.8rem}
+        .btn-ghost{background:transparent;color:var(--text-secondary);border:none;padding:6px 8px}
+        .btn-ghost:hover{background:var(--gray-100);color:var(--text-primary)}
+
+        .card{background:var(--bg-card);border-radius:var(--radius-lg);border:1px solid var(--border-color);box-shadow:0 1px 2px rgba(0,0,0,.05);overflow:hidden;margin-bottom:20px}
+        .card-header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--border-color)}
+        .card-header h3{font-size:1rem;font-weight:600;display:flex;align-items:center;gap:8px}
+        .card-body{padding:20px}
+        .card-body.p-0{padding:0}
+        .card-footer{padding:12px 20px;border-top:1px solid var(--border-color);background:var(--gray-50)}
+
+        .stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;margin-bottom:22px}
+        .stat-card{background:var(--bg-card);border-radius:var(--radius-lg);border:1px solid var(--border-color);padding:20px;display:flex;align-items:flex-start;justify-content:space-between;transition:all .2s;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+        .stat-card:hover{box-shadow:var(--shadow-md);transform:translateY(-2px)}
+        .stat-info h4{font-size:.72rem;font-weight:500;text-transform:uppercase;letter-spacing:.5px;color:var(--text-secondary);margin-bottom:4px}
+        .stat-value{font-size:1.6rem;font-weight:700;color:var(--text-primary);line-height:1.2}
+        .stat-change{display:flex;align-items:center;gap:4px;font-size:.75rem;font-weight:500;margin-top:4px}
+        .stat-change.up{color:var(--success)}
+        .stat-change.down{color:var(--danger)}
+        .stat-icon{width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:10px;font-size:1.1rem}
+        .icon-primary{background:var(--primary-50);color:var(--primary)}
+        .icon-success{background:var(--success-light);color:var(--success)}
+        .icon-warning{background:var(--warning-light);color:var(--warning)}
+        .icon-danger{background:var(--danger-light);color:var(--danger)}
+        .icon-info{background:var(--info-light);color:var(--info)}
+        .icon-purple{background:#F3E8FF;color:var(--purple)}
+
+        .badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:var(--radius-full);font-size:.7rem;font-weight:600;white-space:nowrap}
+        .badge-primary{background:var(--primary-50);color:var(--primary)}
+        .badge-success{background:var(--success-light);color:#059669}
+        .badge-danger{background:var(--danger-light);color:#DC2626}
+        .badge-warning{background:var(--warning-light);color:#D97706}
+        .badge-info{background:var(--info-light);color:#2563EB}
+        .badge-secondary{background:var(--gray-100);color:var(--gray-600)}
+        .badge-purple{background:#F3E8FF;color:var(--purple)}
+
+        .table-wrap{overflow-x:auto}
+        table{width:100%;border-collapse:collapse}
+        table thead th{padding:11px 16px;text-align:left;font-size:.75rem;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--text-secondary);background:var(--gray-50);border-bottom:2px solid var(--border-color);white-space:nowrap}
+        table tbody td{padding:13px 16px;border-bottom:1px solid var(--gray-100);font-size:.88rem;vertical-align:middle}
+        table tbody tr{transition:background .15s}
+        table tbody tr:hover{background:var(--gray-50)}
+        table tbody tr:last-child td{border-bottom:none}
+        .t-avatar{display:flex;align-items:center;gap:10px}
+        .t-avatar img{width:34px;height:34px;border-radius:50%;object-fit:cover}
+        .t-avatar-info{display:flex;flex-direction:column}
+        .t-name{font-weight:500;color:var(--text-primary)}
+        .t-sub{font-size:.76rem;color:var(--text-secondary)}
+        .t-actions{display:flex;gap:4px}
+
+        .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+
+        /* Pipeline */
+        .pipeline{display:flex;gap:14px;overflow-x:auto;padding-bottom:10px;min-height:460px}
+        .pipe-col{min-width:260px;max-width:280px;flex:1;background:var(--gray-50);border-radius:var(--radius-lg);display:flex;flex-direction:column}
+        .pipe-head{padding:12px 14px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border-color);background:var(--bg-card);border-radius:var(--radius-lg) var(--radius-lg) 0 0}
+        .pipe-title{font-weight:700;font-size:.82rem}
+        .pipe-total{font-size:.72rem;color:var(--text-secondary)}
+        .pipe-count{background:var(--gray-200);padding:2px 8px;border-radius:var(--radius-full);font-size:.7rem;font-weight:700}
+        .pipe-body{padding:10px;flex:1;overflow-y:auto}
+        .pipe-card{background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius);padding:12px;margin-bottom:8px;cursor:pointer;transition:all .2s;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+        .pipe-card:hover{box-shadow:var(--shadow-md);transform:translateY(-1px)}
+        .pipe-card-title{font-weight:600;font-size:.84rem;margin-bottom:4px;color:var(--text-primary)}
+        .pipe-card-value{font-weight:700;font-size:1rem;margin-bottom:6px}
+        .pipe-card-meta{font-size:.72rem;color:var(--text-secondary);display:flex;flex-direction:column;gap:2px;margin-bottom:8px}
+        .pipe-card-meta i{width:14px;margin-right:2px}
+        .pipe-card-foot{display:flex;align-items:center;justify-content:space-between}
+        .pipe-card-foot img{width:22px;height:22px;border-radius:50%}
+        .prob-bar{width:50px;height:4px;background:var(--gray-200);border-radius:2px;overflow:hidden;display:inline-block;vertical-align:middle}
+        .prob-fill{height:100%;background:var(--primary);border-radius:2px}
+
+        /* Activity Feed */
+        .activity-feed{max-height:380px;overflow-y:auto}
+        .act-item{display:flex;align-items:flex-start;gap:10px;padding:10px 18px;border-bottom:1px solid var(--gray-100);transition:background .15s}
+        .act-item:hover{background:var(--gray-50)}
+        .act-item:last-child{border-bottom:none}
+        .act-icon{width:30px;height:30px;display:flex;align-items:center;justify-content:center;background:var(--gray-100);border-radius:50%;flex-shrink:0;font-size:.8rem}
+        .act-text{font-size:.84rem;font-weight:450;margin-bottom:2px}
+        .act-time{font-size:.72rem;color:var(--text-secondary)}
+
+        /* Task List */
+        .task-item{display:flex;align-items:flex-start;gap:10px;padding:12px 18px;border-bottom:1px solid var(--gray-100)}
+        .task-item:last-child{border-bottom:none}
+        .task-check{font-size:1.1rem;color:var(--gray-400);cursor:pointer;margin-top:2px}
+        .task-check:hover,.task-check.done{color:var(--success)}
+        .task-title{font-weight:500;font-size:.88rem;margin-bottom:3px}
+        .task-meta{display:flex;align-items:center;gap:8px;font-size:.76rem}
+
+        /* Tabs */
+        .tabs{display:flex;border-bottom:2px solid var(--border-color);gap:0;overflow-x:auto}
+        .tab{padding:11px 18px;cursor:pointer;font-size:.86rem;font-weight:500;color:var(--text-secondary);border-bottom:2px solid transparent;margin-bottom:-2px;transition:all .2s;white-space:nowrap;background:none;border-top:none;border-left:none;border-right:none;font-family:inherit}
+        .tab:hover{color:var(--primary)}
+        .tab.active{color:var(--primary);border-bottom-color:var(--primary)}
+        .tab-content{display:none}
+        .tab-content.active{display:block}
+
+        /* Modal */
+        .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;z-index:200;padding:20px;backdrop-filter:blur(3px)}
+        .modal-overlay.show{display:flex}
+        .modal{background:var(--bg-card);border-radius:var(--radius-lg);width:100%;max-width:500px;box-shadow:var(--shadow-lg);animation:modalIn .2s ease}
+        @keyframes modalIn{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:scale(1)}}
+        .modal-header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--border-color)}
+        .modal-header h3{font-size:1rem;font-weight:600;display:flex;align-items:center;gap:8px}
+        .modal-close{background:none;border:none;color:var(--text-secondary);cursor:pointer;font-size:1.1rem}
+        .modal-body{padding:20px}
+        .modal-footer{display:flex;justify-content:flex-end;gap:8px;padding:12px 20px;border-top:1px solid var(--border-color);background:var(--gray-50)}
+
+        /* Form */
+        .form-group{margin-bottom:16px}
+        .form-group label{display:block;margin-bottom:5px;font-size:.84rem;font-weight:500;color:var(--text-primary)}
+        .form-control{width:100%;padding:9px 13px;border:1px solid var(--border-color);border-radius:var(--radius);font-size:.86rem;color:var(--text-primary);background:var(--bg-card);outline:none;font-family:inherit;transition:all .2s}
+        .form-control:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-50)}
+        .form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+        select.form-control{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236B7280' d='M6 8L1 3h10z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px}
+        textarea.form-control{min-height:80px;resize:vertical}
+
+        /* Alert */
+        .alert{display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:var(--radius);margin-bottom:16px;font-size:.86rem}
+        .alert-success{background:var(--success-light);color:#059669;border:1px solid #A7F3D0}
+        .alert-danger{background:var(--danger-light);color:#DC2626;border:1px solid #FECACA}
+        .alert-info{background:var(--info-light);color:#2563EB;border:1px solid #93C5FD}
+        .alert-close{margin-left:auto;background:none;border:none;cursor:pointer;color:inherit;opacity:.6;font-size:.9rem}
+        .alert-close:hover{opacity:1}
+
+        .text-success{color:var(--success)!important}
+        .text-danger{color:var(--danger)!important}
+        .text-warning{color:var(--warning)!important}
+        .text-primary{color:var(--primary)!important}
+        .text-secondary{color:var(--text-secondary)!important}
+        .text-muted{color:var(--gray-400)!important}
+        .text-sm{font-size:.78rem!important}
+        .text-bold{font-weight:600!important}
+        .mt-2{margin-top:16px}
+        .mb-2{margin-bottom:16px}
+        .d-flex{display:flex}
+        .align-center{align-items:center}
+        .gap-1{gap:8px}
+        .gap-2{gap:16px}
+
+        /* Responsive */
+        @media(max-width:1024px){
+            .sidebar{transform:translateX(-100%)}
+            .sidebar.open{transform:translateX(0)}
+            .main{margin-left:0!important}
+            .topbar-toggle{display:block}
+            .topbar-search{display:none}
+            .grid-2{grid-template-columns:1fr}
+            .stats-grid{grid-template-columns:repeat(2,1fr)}
+        }
+        @media(max-width:640px){
+            .stats-grid{grid-template-columns:1fr}
+            .page-header{flex-direction:column;align-items:flex-start}
+            .content{padding:16px}
+            .form-row{grid-template-columns:1fr}
+        }
+        .overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:99}
+        .overlay.show{display:block}
+    </style>
+</head>
+<body>
+    <div class="app" id="app">
+        <!-- ═══ SIDEBAR ═══ -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-logo"><i class="fas fa-cube"></i><span>CRM System</span></div>
+            </div>
+            <nav class="sidebar-nav">
+                <ul>
+                    <li class="nav-item"><a class="nav-link active" onclick="showPage('dashboard',this)"><i class="fas fa-th-large"></i><span>Dashboard</span></a></li>
+                    <li class="nav-header">CRM</li>
+                    <li class="nav-item"><a class="nav-link" onclick="showPage('contacts',this)"><i class="fas fa-address-book"></i><span>Contacts</span><span class="nav-badge">182</span></a></li>
+                    <li class="nav-item"><a class="nav-link" onclick="showPage('companies',this)"><i class="fas fa-building"></i><span>Companies</span></a></li>
+                    <li class="nav-item"><a class="nav-link" onclick="showPage('leads',this)"><i class="fas fa-fire"></i><span>Leads</span><span class="nav-badge warn">47</span></a></li>
+                    <li class="nav-item"><a class="nav-link" onclick="showPage('deals',this)"><i class="fas fa-handshake"></i><span>Deals</span><span class="nav-badge ok">32</span></a></li>
+                    <li class="nav-header">Activities</li>
+                    <li class="nav-item"><a class="nav-link" onclick="showPage('tasks',this)"><i class="fas fa-tasks"></i><span>Tasks</span><span class="nav-badge bad">5</span></a></li>
+                    <li class="nav-item"><a class="nav-link" onclick="showPage('notes',this)"><i class="fas fa-sticky-note"></i><span>Notes</span></a></li>
+                    <li class="nav-header">Analytics</li>
+                    <li class="nav-item"><a class="nav-link" onclick="showPage('reports',this)"><i class="fas fa-chart-bar"></i><span>Reports</span></a></li>
+                    <li class="nav-header">System</li>
+                    <li class="nav-item"><a class="nav-link" onclick="showPage('settings',this)"><i class="fas fa-cog"></i><span>Settings</span></a></li>
+                </ul>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="sidebar-user">
+                    <img src="https://ui-avatars.com/api/?name=Admin+User&background=4F46E5&color=fff" alt="">
+                    <div>
+                        <div class="sidebar-user-name">Admin User</div>
+                        <div class="sidebar-user-role">Administrator</div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+
+        <!-- ═══ MAIN ═══ -->
+        <div class="main">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button class="topbar-toggle" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+                    <div class="topbar-search">
+                        <i class="fas fa-search"></i>
+                        <input type="text" placeholder="Search contacts, deals, leads... (Ctrl+K)">
+                    </div>
+                </div>
+                <div class="topbar-right">
+                    <button class="topbar-btn" title="Quick Add" onclick="openModal('addModal')"><i class="fas fa-plus"></i></button>
+                    <button class="topbar-btn" title="Notifications"><i class="fas fa-bell"></i><span class="badge-dot"></span></button>
+                    <button class="topbar-btn" title="Settings" onclick="showPage('settings',null)"><i class="fas fa-cog"></i></button>
+                </div>
+            </header>
+
+            <div class="content">
+                <!-- ═══ DASHBOARD PAGE ═══ -->
+                <div class="page active" id="page-dashboard">
+                    <div class="page-header">
+                        <div>
+                            <h1>Welcome back, Admin! 👋</h1>
+                            <p class="text-secondary" style="margin-top:4px;">Here's what's happening with your CRM today.</p>
+                        </div>
+                        <div class="page-actions">
+                            <button class="btn btn-primary" onclick="openModal('addContactModal')"><i class="fas fa-plus"></i> New Contact</button>
+                            <button class="btn btn-outline"><i class="fas fa-handshake"></i> New Deal</button>
+                        </div>
+                    </div>
+
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-info"><h4>Total Contacts</h4><div class="stat-value">1,284</div><div class="stat-change up"><i class="fas fa-arrow-up"></i> 12% vs last month</div></div>
+                            <div class="stat-icon icon-primary"><i class="fas fa-address-book"></i></div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-info"><h4>Open Leads</h4><div class="stat-value">47</div><div class="stat-change up"><i class="fas fa-arrow-up"></i> 8% vs last month</div></div>
+                            <div class="stat-icon icon-warning"><i class="fas fa-fire"></i></div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-info"><h4>Open Deals</h4><div class="stat-value">32</div><div class="stat-change down"><i class="fas fa-arrow-down"></i> 3% vs last month</div></div>
+                            <div class="stat-icon icon-info"><i class="fas fa-handshake"></i></div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-info"><h4>Pipeline Value</h4><div class="stat-value">$842K</div><div class="stat-change up"><i class="fas fa-arrow-up"></i> 15% vs last month</div></div>
+                            <div class="stat-icon icon-success"><i class="fas fa-dollar-sign"></i></div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-info"><h4>Revenue (Month)</h4><div class="stat-value">$124K</div><div class="stat-change up"><i class="fas fa-arrow-up"></i> 22%</div></div>
+                            <div class="stat-icon icon-purple"><i class="fas fa-trophy"></i></div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-info"><h4>Overdue Tasks</h4><div class="stat-value">5</div><div class="stat-change down"><i class="fas fa-exclamation-triangle"></i> Needs attention</div></div>
+                            <div class="stat-icon icon-danger"><i class="fas fa-clock"></i></div>
+                        </div>
+                    </div>
+
+                    <div class="grid-2">
+                        <div class="card">
+                            <div class="card-header"><h3><i class="fas fa-chart-line text-primary"></i> Monthly Revenue</h3></div>
+                            <div class="card-body"><canvas id="revenueChart" height="280"></canvas></div>
+                        </div>
+                        <div class="card">
+                            <div class="card-header"><h3><i class="fas fa-chart-pie text-warning"></i> Leads by Source</h3></div>
+                            <div class="card-body"><canvas id="leadSourceChart" height="280"></canvas></div>
+                        </div>
+                    </div>
+
+                    <div class="grid-2">
+                        <div class="card">
+                            <div class="card-header"><h3><i class="fas fa-tasks text-primary"></i> Upcoming Tasks</h3></div>
+                            <div class="card-body p-0">
+                                <div class="task-item"><span class="task-check" onclick="this.classList.toggle('done')"><i class="fas fa-circle"></i></span><div><div class="task-title">Follow up with Acme Corp</div><div class="task-meta"><span class="badge badge-danger">Urgent</span><span class="text-danger text-sm"><i class="fas fa-clock"></i> Due: Today</span></div></div></div>
+                                <div class="task-item"><span class="task-check" onclick="this.classList.toggle('done')"><i class="fas fa-circle"></i></span><div><div class="task-title">Send proposal to TechStart Inc</div><div class="task-meta"><span class="badge badge-warning">High</span><span class="text-secondary text-sm"><i class="fas fa-clock"></i> Due: Tomorrow</span></div></div></div>
+                                <div class="task-item"><span class="task-check" onclick="this.classList.toggle('done')"><i class="fas fa-circle"></i></span><div><div class="task-title">Schedule demo with Sarah Johnson</div><div class="task-meta"><span class="badge badge-secondary">Medium</span><span class="text-secondary text-sm"><i class="fas fa-clock"></i> Due: Nov 15</span></div></div></div>
+                                <div class="task-item"><span class="task-check done" onclick="this.classList.toggle('done')"><i class="fas fa-check-circle"></i></span><div><div class="task-title" style="text-decoration:line-through;opacity:.6">Review contract terms</div><div class="task-meta"><span class="badge badge-success">Completed</span></div></div></div>
+                                <div class="task-item"><span class="task-check" onclick="this.classList.toggle('done')"><i class="fas fa-circle"></i></span><div><div class="task-title">Call David about renewal</div><div class="task-meta"><span class="badge badge-secondary">Medium</span><span class="text-secondary text-sm"><i class="fas fa-clock"></i> Due: Nov 18</span></div></div></div>
+                            </div>
+                        </div>
+                        <div class="card">
+                            <div class="card-header"><h3><i class="fas fa-history text-secondary"></i> Recent Activity</h3></div>
+                            <div class="card-body p-0">
+                                <div class="activity-feed">
+                                    <div class="act-item"><div class="act-icon" style="color:#10B981"><i class="fas fa-plus-circle"></i></div><div><div class="act-text">New contact 'Emily Davis' was created</div><div class="act-time">2 minutes ago · John Smith</div></div></div>
+                                    <div class="act-item"><div class="act-icon" style="color:#3B82F6"><i class="fas fa-columns"></i></div><div><div class="act-text">Deal 'Enterprise License' moved to Proposal</div><div class="act-time">15 minutes ago · Sarah Johnson</div></div></div>
+                                    <div class="act-item"><div class="act-icon" style="color:#8B5CF6"><i class="fas fa-exchange-alt"></i></div><div><div class="act-text">Lead 'API Integration' converted to deal</div><div class="act-time">1 hour ago · Michael Brown</div></div></div>
+                                    <div class="act-item"><div class="act-icon" style="color:#10B981"><i class="fas fa-check-circle"></i></div><div><div class="act-text">Task 'Send quote to Globex' completed</div><div class="act-time">2 hours ago · Emily Davis</div></div></div>
+                                    <div class="act-item"><div class="act-icon" style="color:#EF4444"><i class="fas fa-times-circle"></i></div><div><div class="act-text">Deal 'Cloud Migration' marked as lost</div><div class="act-time">3 hours ago · David Lee</div></div></div>
+                                    <div class="act-item"><div class="act-icon" style="color:#F59E0B"><i class="fas fa-sticky-note"></i></div><div><div class="act-text">Note added to contact 'Robert Chen'</div><div class="act-time">5 hours ago · Jessica Wilson</div></div></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ═══ CONTACTS PAGE ═══ -->
+                <div class="page" id="page-contacts">
+                    <div class="page-header">
+                        <h1><i class="fas fa-address-book"></i> Contacts</h1>
+                        <div class="page-actions">
+                            <button class="btn btn-secondary btn-sm"><i class="fas fa-download"></i> Export</button>
+                            <button class="btn btn-primary" onclick="openModal('addContactModal')"><i class="fas fa-plus"></i> New Contact</button>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-body p-0">
+                            <div class="table-wrap">
+                                <table>
+                                    <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Company</th><th>Status</th><th>Source</th><th>Created</th><th>Actions</th></tr></thead>
+                                    <tbody id="contactsTable"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ═══ COMPANIES PAGE ═══ -->
+                <div class="page" id="page-companies">
+                    <div class="page-header"><h1><i class="fas fa-building"></i> Companies</h1><button class="btn btn-primary"><i class="fas fa-plus"></i> New Company</button></div>
+                    <div class="card"><div class="card-body p-0"><div class="table-wrap">
+                        <table>
+                            <thead><tr><th>Company</th><th>Industry</th><th>Size</th><th>Revenue</th><th>Contacts</th><th>Deals</th><th>Actions</th></tr></thead>
+                            <tbody id="companiesTable"></tbody>
+                        </table>
+                    </div></div></div>
+                </div>
+
+                <!-- ═══ LEADS PAGE ═══ -->
+                <div class="page" id="page-leads">
+                    <div class="page-header"><h1><i class="fas fa-fire"></i> Leads</h1><button class="btn btn-primary"><i class="fas fa-plus"></i> New Lead</button></div>
+                    <div class="card"><div class="card-body p-0"><div class="table-wrap">
+                        <table>
+                            <thead><tr><th>Title</th><th>Name</th><th>Company</th><th>Status</th><th>Priority</th><th>Score</th><th>Value</th><th>Actions</th></tr></thead>
+                            <tbody id="leadsTable"></tbody>
+                        </table>
+                    </div></div></div>
+                </div>
+
+                <!-- ═══ DEALS PAGE (PIPELINE) ═══ -->
+                <div class="page" id="page-deals">
+                    <div class="page-header"><h1><i class="fas fa-handshake"></i> Deals Pipeline</h1><button class="btn btn-primary"><i class="fas fa-plus"></i> New Deal</button></div>
+                    <div class="pipeline" id="pipelineBoard"></div>
+                </div>
+
+                <!-- ═══ TASKS PAGE ═══ -->
+                <div class="page" id="page-tasks">
+                    <div class="page-header"><h1><i class="fas fa-tasks"></i> Tasks</h1><button class="btn btn-primary"><i class="fas fa-plus"></i> New Task</button></div>
+                    <div class="card"><div class="card-body p-0"><div class="table-wrap">
+                        <table>
+                            <thead><tr><th></th><th>Task</th><th>Status</th><th>Priority</th><th>Type</th><th>Due Date</th><th>Assigned To</th><th>Actions</th></tr></thead>
+                            <tbody id="tasksTable"></tbody>
+                        </table>
+                    </div></div></div>
+                </div>
+
+                <!-- ═══ NOTES PAGE ═══ -->
+                <div class="page" id="page-notes">
+                    <div class="page-header"><h1><i class="fas fa-sticky-note"></i> Notes</h1></div>
+                    <div id="notesGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;"></div>
+                </div>
+
+                <!-- ═══ REPORTS PAGE ═══ -->
+                <div class="page" id="page-reports">
+                    <div class="page-header"><h1><i class="fas fa-chart-bar"></i> Reports & Analytics</h1></div>
+                    <div class="stats-grid" style="grid-template-columns:repeat(4,1fr);">
+                        <div class="stat-card"><div class="stat-info"><h4>Total Revenue (YTD)</h4><div class="stat-value">$1.42M</div></div><div class="stat-icon icon-success"><i class="fas fa-dollar-sign"></i></div></div>
+                        <div class="stat-card"><div class="stat-info"><h4>Deals Won</h4><div class="stat-value">86</div></div><div class="stat-icon icon-primary"><i class="fas fa-trophy"></i></div></div>
+                        <div class="stat-card"><div class="stat-info"><h4>Win Rate</h4><div class="stat-value">68.5%</div></div><div class="stat-icon icon-info"><i class="fas fa-percentage"></i></div></div>
+                        <div class="stat-card"><div class="stat-info"><h4>Avg Sales Cycle</h4><div class="stat-value">23 days</div></div><div class="stat-icon icon-purple"><i class="fas fa-clock"></i></div></div>
+                    </div>
+                    <div class="grid-2">
+                        <div class="card"><div class="card-header"><h3><i class="fas fa-chart-bar text-success"></i> Sales by Rep</h3></div><div class="card-body"><canvas id="salesRepChart" height="280"></canvas></div></div>
+                        <div class="card"><div class="card-header"><h3><i class="fas fa-chart-area text-info"></i> Deal Trend</h3></div><div class="card-body"><canvas id="dealTrendChart" height="280"></canvas></div></div>
+                    </div>
+                </div>
+
+                <!-- ═══ SETTINGS PAGE ═══ -->
+                <div class="page" id="page-settings">
+                    <div class="page-header"><h1><i class="fas fa-cog"></i> Settings</h1></div>
+                    <div class="card">
+                        <div class="tabs">
+                            <button class="tab active" onclick="switchTab('stab-general',this)">General</button>
+                            <button class="tab" onclick="switchTab('stab-profile',this)">Profile</button>
+                            <button class="tab" onclick="switchTab('stab-users',this)">Users</button>
+                        </div>
+                        <div class="tab-content active" id="stab-general">
+                            <div class="card-body">
+                                <div class="form-row"><div class="form-group"><label>Company Name</label><input type="text" class="form-control" value="My CRM Company"></div><div class="form-group"><label>Timezone</label><select class="form-control"><option>America/New_York</option><option>Europe/London</option><option>Asia/Tokyo</option></select></div></div>
+                                <div class="form-row"><div class="form-group"><label>Currency</label><select class="form-control"><option>USD ($)</option><option>EUR (€)</option><option>GBP (£)</option></select></div><div class="form-group"><label>Date Format</label><select class="form-control"><option>M d, Y</option><option>d/m/Y</option><option>Y-m-d</option></select></div></div>
+                                <button class="btn btn-primary"><i class="fas fa-save"></i> Save Settings</button>
+                            </div>
+                        </div>
+                        <div class="tab-content" id="stab-profile">
+                            <div class="card-body">
+                                <div class="form-row"><div class="form-group"><label>Full Name</label><input type="text" class="form-control" value="Admin User"></div><div class="form-group"><label>Email</label><input type="email" class="form-control" value="admin@crm.com"></div></div>
+                                <div class="form-row"><div class="form-group"><label>Phone</label><input type="text" class="form-control" value="+1-555-0100"></div><div class="form-group"><label>Department</label><input type="text" class="form-control" value="Management"></div></div>
+                                <button class="btn btn-primary"><i class="fas fa-save"></i> Update Profile</button>
+                            </div>
+                        </div>
+                        <div class="tab-content" id="stab-users">
+                            <div class="card-body p-0"><div class="table-wrap"><table><thead><tr><th>User</th><th>Email</th><th>Role</th><th>Status</th></tr></thead><tbody>
+                                <tr><td><div class="t-avatar"><img src="https://ui-avatars.com/api/?name=Admin+User&background=4F46E5&color=fff"><span class="t-name">Admin User</span></div></td><td>admin@crm.com</td><td><span class="badge badge-danger">Admin</span></td><td><span class="badge badge-success">Active</span></td></tr>
+                                <tr><td><div class="t-avatar"><img src="https://ui-avatars.com/api/?name=Sarah+Johnson&background=10B981&color=fff"><span class="t-name">Sarah Johnson</span></div></td><td>sarah@crm.com</td><td><span class="badge badge-warning">Manager</span></td><td><span class="badge badge-success">Active</span></td></tr>
+                                <tr><td><div class="t-avatar"><img src="https://ui-avatars.com/api/?name=John+Smith&background=3B82F6&color=fff"><span class="t-name">John Smith</span></div></td><td>john@crm.com</td><td><span class="badge badge-primary">Sales Rep</span></td><td><span class="badge badge-success">Active</span></td></tr>
+                                <tr><td><div class="t-avatar"><img src="https://ui-avatars.com/api/?name=Emily+Davis&background=8B5CF6&color=fff"><span class="t-name">Emily Davis</span></div></td><td>emily@crm.com</td><td><span class="badge badge-primary">Sales Rep</span></td><td><span class="badge badge-success">Active</span></td></tr>
+                            </tbody></table></div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══ ADD CONTACT MODAL ═══ -->
+    <div class="modal-overlay" id="addContactModal">
+        <div class="modal" style="max-width:600px;">
+            <div class="modal-header"><h3><i class="fas fa-user-plus text-primary"></i> Add New Contact</h3><button class="modal-close" onclick="closeModal('addContactModal')"><i class="fas fa-times"></i></button></div>
+            <div class="modal-body">
+                <div class="form-row"><div class="form-group"><label>First Name *</label><input type="text" class="form-control" placeholder="John"></div><div class="form-group"><label>Last Name *</label><input type="text" class="form-control" placeholder="Doe"></div></div>
+                <div class="form-row"><div class="form-group"><label>Email</label><input type="email" class="form-control" placeholder="john@example.com"></div><div class="form-group"><label>Phone</label><input type="text" class="form-control" placeholder="+1-555-0100"></div></div>
+                <div class="form-row"><div class="form-group"><label>Company</label><select class="form-control"><option>Select Company</option><option>Acme Corp</option><option>TechStart Inc</option><option>Globex Corp</option></select></div><div class="form-group"><label>Job Title</label><input type="text" class="form-control" placeholder="CEO, Developer..."></div></div>
+                <div class="form-row"><div class="form-group"><label>Source</label><select class="form-control"><option>Website</option><option>Referral</option><option>Social Media</option><option>Trade Show</option></select></div><div class="form-group"><label>Status</label><select class="form-control"><option>Active</option><option>Inactive</option></select></div></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('addContactModal')">Cancel</button>
+                <button class="btn btn-primary" onclick="closeModal('addContactModal');showAlert('Contact created successfully!','success')"><i class="fas fa-save"></i> Create Contact</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══ QUICK ADD MODAL ═══ -->
+    <div class="modal-overlay" id="addModal">
+        <div class="modal" style="max-width:380px;">
+            <div class="modal-header"><h3><i class="fas fa-plus-circle text-primary"></i> Quick Add</h3><button class="modal-close" onclick="closeModal('addModal')"><i class="fas fa-times"></i></button></div>
+            <div class="modal-body" style="display:flex;flex-direction:column;gap:8px;">
+                <button class="btn btn-secondary" style="justify-content:flex-start;" onclick="closeModal('addModal');openModal('addContactModal')"><i class="fas fa-user-plus"></i> New Contact</button>
+                <button class="btn btn-secondary" style="justify-content:flex-start;" onclick="closeModal('addModal');showAlert('Company form would open','info')"><i class="fas fa-building"></i> New Company</button>
+                <button class="btn btn-secondary" style="justify-content:flex-start;" onclick="closeModal('addModal');showAlert('Lead form would open','info')"><i class="fas fa-fire"></i> New Lead</button>
+                <button class="btn btn-secondary" style="justify-content:flex-start;" onclick="closeModal('addModal');showAlert('Deal form would open','info')"><i class="fas fa-handshake"></i> New Deal</button>
+                <button class="btn btn-secondary" style="justify-content:flex-start;" onclick="closeModal('addModal');showAlert('Task form would open','info')"><i class="fas fa-tasks"></i> New Task</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alert container -->
+    <div id="alertBox" style="position:fixed;top:70px;right:20px;z-index:300;display:flex;flex-direction:column;gap:8px;"></div>
+
+<script>
+// ═══ SAMPLE DATA ═══
+const contacts=[
+    {name:'Emily Davis',email:'emily@techstart.com',phone:'+1-555-0101',company:'TechStart Inc',status:'active',source:'Website',created:'Nov 10, 2024',avatar:'ED',color:'#8B5CF6'},
+    {name:'Robert Chen',email:'robert@acme.com',phone:'+1-555-0102',company:'Acme Corp',status:'active',source:'Referral',created:'Nov 8, 2024',avatar:'RC',color:'#3B82F6'},
+    {name:'Sarah Johnson',email:'sarah@globex.com',phone:'+1-555-0103',company:'Globex Corp',status:'active',source:'Trade Show',created:'Nov 5, 2024',avatar:'SJ',color:'#10B981'},
+    {name:'Michael Brown',email:'michael@innovate.io',phone:'+1-555-0104',company:'Innovate IO',status:'inactive',source:'Social Media',created:'Nov 1, 2024',avatar:'MB',color:'#F59E0B'},
+    {name:'Jessica Wilson',email:'jessica@stellar.co',phone:'+1-555-0105',company:'Stellar Co',status:'active',source:'Email',created:'Oct 28, 2024',avatar:'JW',color:'#EC4899'},
+    {name:'David Lee',email:'david@nexgen.com',phone:'+1-555-0106',company:'NexGen Solutions',status:'active',source:'Referral',created:'Oct 25, 2024',avatar:'DL',color:'#06B6D4'},
+    {name:'Amanda Torres',email:'amanda@bluewave.com',phone:'+1-555-0107',company:'BlueWave Inc',status:'active',source:'Website',created:'Oct 20, 2024',avatar:'AT',color:'#EF4444'},
+    {name:'Chris Parker',email:'chris@summit.co',phone:'+1-555-0108',company:'Summit Group',status:'archived',source:'Cold Call',created:'Oct 15, 2024',avatar:'CP',color:'#6366F1'}
+];
+
+const companies=[
+    {name:'TechStart Inc',industry:'Technology',size:'51-200',revenue:'$12.5M',contacts:15,deals:4,color:'#4F46E5'},
+    {name:'Acme Corp',industry:'Manufacturing',size:'201-500',revenue:'$45M',contacts:23,deals:6,color:'#10B981'},
+    {name:'Globex Corp',industry:'Finance',size:'501-1000',revenue:'$120M',contacts:8,deals:3,color:'#F59E0B'},
+    {name:'Innovate IO',industry:'SaaS',size:'11-50',revenue:'$3.2M',contacts:5,deals:2,color:'#8B5CF6'},
+    {name:'Stellar Co',industry:'Healthcare',size:'51-200',revenue:'$18M',contacts:12,deals:5,color:'#EC4899'},
+    {name:'NexGen Solutions',industry:'Consulting',size:'1-10',revenue:'$800K',contacts:3,deals:1,color:'#06B6D4'}
+];
+
+const leads=[
+    {title:'Enterprise Plan Interest',name:'Mark Stevens',company:'DataFlow Inc',status:'new',priority:'high',score:85,value:'$75,000'},
+    {title:'API Integration Request',name:'Lisa Wang',company:'CloudBase',status:'contacted',priority:'urgent',score:92,value:'$120,000'},
+    {title:'Custom Solution Inquiry',name:'Tom Hardy',company:'BuildRight LLC',status:'qualified',priority:'medium',score:68,value:'$45,000'},
+    {title:'Annual License Renewal',name:'Nina Patel',company:'MedTech Pro',status:'new',priority:'high',score:78,value:'$35,000'},
+    {title:'Cloud Migration Project',name:'Alex Kim',company:'RetailMax',status:'contacted',priority:'medium',score:55,value:'$200,000'},
+    {title:'Training Program',name:'Rachel Green',company:'EduCorp',status:'unqualified',priority:'low',score:25,value:'$8,000'}
+];
+
+const deals=[
+    {title:'Enterprise License',value:'$125,000',stage:'negotiation',company:'TechStart Inc',contact:'Emily Davis',prob:75,avatar:'ED',color:'#8B5CF6'},
+    {title:'Cloud Infrastructure',value:'$89,000',stage:'proposal',company:'Acme Corp',contact:'Robert Chen',prob:50,avatar:'RC',color:'#3B82F6'},
+    {title:'Annual Subscription',value:'$45,000',stage:'qualification',company:'Globex Corp',contact:'Sarah Johnson',prob:25,avatar:'SJ',color:'#10B981'},
+    {title:'Custom Development',value:'$200,000',stage:'prospecting',company:'Innovate IO',contact:'Michael Brown',prob:10,avatar:'MB',color:'#F59E0B'},
+    {title:'Security Audit',value:'$35,000',stage:'proposal',company:'Stellar Co',contact:'Jessica Wilson',prob:50,avatar:'JW',color:'#EC4899'},
+    {title:'Data Migration',value:'$67,000',stage:'negotiation',company:'NexGen Solutions',contact:'David Lee',prob:75,avatar:'DL',color:'#06B6D4'},
+    {title:'Support Contract',value:'$28,000',stage:'prospecting',company:'BlueWave Inc',contact:'Amanda Torres',prob:10,avatar:'AT',color:'#EF4444'},
+    {title:'Platform Upgrade',value:'$156,000',stage:'qualification',company:'Summit Group',contact:'Chris Parker',prob:25,avatar:'CP',color:'#6366F1'},
+    {title:'Managed Services',value:'$92,000',stage:'proposal',company:'TechStart Inc',contact:'Emily Davis',prob:50,avatar:'ED',color:'#8B5CF6'},
+    {title:'Integration Project',value:'$78,000',stage:'prospecting',company:'Acme Corp',contact:'Robert Chen',prob:10,avatar:'RC',color:'#3B82F6'}
+];
+
+const tasks=[
+    {title:'Follow up with Acme Corp',status:'pending',priority:'urgent',type:'call',due:'Nov 12, 2024',assignee:'John Smith',overdue:true},
+    {title:'Send proposal to TechStart',status:'in_progress',priority:'high',type:'email',due:'Nov 13, 2024',assignee:'Sarah Johnson',overdue:false},
+    {title:'Demo for Globex Corp',status:'pending',priority:'medium',type:'meeting',due:'Nov 15, 2024',assignee:'Emily Davis',overdue:false},
+    {title:'Review contract terms',status:'completed',priority:'high',type:'task',due:'Nov 10, 2024',assignee:'Michael Brown',overdue:false},
+    {title:'Update CRM records',status:'pending',priority:'low',type:'task',due:'Nov 18, 2024',assignee:'David Lee',overdue:false},
+    {title:'Call about renewal',status:'pending',priority:'medium',type:'call',due:'Nov 20, 2024',assignee:'Jessica Wilson',overdue:false},
+    {title:'Prepare quarterly report',status:'in_progress',priority:'high',type:'deadline',due:'Nov 14, 2024',assignee:'Admin User',overdue:false}
+];
+
+const notes=[
+    {title:'Call with Emily Davis',body:'Discussed enterprise plan. She is interested in the premium tier. Follow up next week with pricing details.',type:'call_log',author:'John Smith',time:'2 hours ago',pinned:true},
+    {title:'Meeting Notes - Acme Corp',body:'Met with Robert and his team. They want API integration with their existing system. Need to involve engineering team.',type:'meeting_note',author:'Sarah Johnson',time:'5 hours ago',pinned:false},
+    {title:'Competitor Analysis',body:'Updated competitor pricing research. Our enterprise tier is 15% below market average. Good selling point.',type:'internal',author:'Admin User',time:'1 day ago',pinned:true},
+    {title:'Follow-up Email Sent',body:'Sent follow-up email to Globex Corp regarding the annual license renewal. Awaiting response.',type:'email_log',author:'Emily Davis',time:'2 days ago',pinned:false},
+    {title:'Product Feedback',body:'Jessica mentioned they need better reporting features. Logged as feature request #451.',type:'general',author:'Michael Brown',time:'3 days ago',pinned:false}
+];
+
+// ═══ RENDER FUNCTIONS ═══
+function renderContacts(){
+    let html='';
+    contacts.forEach(c=>{
+        const statusColor=c.status==='active'?'#10B981':c.status==='inactive'?'#EF4444':'#6B7280';
+        html+=`<tr><td><div class="t-avatar"><img src="https://ui-avatars.com/api/?name=${encodeURIComponent(c.name)}&background=${c.color.replace('#','')}&color=fff&size=34"><div class="t-avatar-info"><span class="t-name">${c.name}</span></div></div></td><td>${c.email}</td><td>${c.phone}</td><td>${c.company}</td><td><span class="badge" style="background:${statusColor}20;color:${statusColor}">${c.status}</span></td><td class="text-sm">${c.source}</td><td class="text-sm text-secondary">${c.created}</td><td><div class="t-actions"><button class="btn btn-ghost btn-sm"><i class="fas fa-eye"></i></button><button class="btn btn-ghost btn-sm"><i class="fas fa-edit"></i></button><button class="btn btn-ghost btn-sm" style="color:var(--danger)"><i class="fas fa-trash"></i></button></div></td></tr>`;
+    });
+    document.getElementById('contactsTable').innerHTML=html;
+}
+
+function renderCompanies(){
+    let html='';
+    companies.forEach(c=>{
+        html+=`<tr><td><div class="t-avatar"><img src="https://ui-avatars.com/api/?name=${encodeURIComponent(c.name)}&background=${c.color.replace('#','')}&color=fff&size=34"><div class="t-avatar-info"><span class="t-name">${c.name}</span></div></div></td><td><span class="badge badge-secondary">${c.industry}</span></td><td>${c.size}</td><td><strong>${c.revenue}</strong></td><td>${c.contacts}</td><td>${c.deals}</td><td><div class="t-actions"><button class="btn btn-ghost btn-sm"><i class="fas fa-eye"></i></button><button class="btn btn-ghost btn-sm"><i class="fas fa-edit"></i></button></div></td></tr>`;
+    });
+    document.getElementById('companiesTable').innerHTML=html;
+}
+
+function renderLeads(){
+    let html='';
+    const statusColors={new:'#F59E0B',contacted:'#3B82F6',qualified:'#10B981',unqualified:'#6B7280',converted:'#8B5CF6',lost:'#EF4444'};
+    const prioColors={low:'#10B981',medium:'#F59E0B',high:'#F97316',urgent:'#EF4444'};
+    leads.forEach(l=>{
+        html+=`<tr><td class="text-bold">${l.title}</td><td>${l.name}</td><td>${l.company}</td><td><span class="badge" style="background:${statusColors[l.status]}20;color:${statusColors[l.status]}">${l.status}</span></td><td><span class="badge" style="background:${prioColors[l.priority]}20;color:${prioColors[l.priority]}">${l.priority}</span></td><td><div class="d-flex align-center gap-1"><div class="prob-bar" style="width:50px"><div class="prob-fill" style="width:${l.score}%;background:${l.score>=70?'var(--success)':l.score>=40?'var(--warning)':'var(--gray-400)'}"></div></div><span class="text-sm">${l.score}</span></div></td><td class="text-bold">${l.value}</td><td><div class="t-actions"><button class="btn btn-ghost btn-sm"><i class="fas fa-eye"></i></button><button class="btn btn-ghost btn-sm text-success"><i class="fas fa-exchange-alt"></i></button></div></td></tr>`;
+    });
+    document.getElementById('leadsTable').innerHTML=html;
+}
+
+function renderPipeline(){
+    const stages=[
+        {key:'prospecting',label:'Prospecting',color:'#6366F1'},
+        {key:'qualification',label:'Qualification',color:'#F59E0B'},
+        {key:'proposal',label:'Proposal',color:'#3B82F6'},
+        {key:'negotiation',label:'Negotiation',color:'#8B5CF6'}
+    ];
+    let html='';
+    stages.forEach(s=>{
+        const stageDeals=deals.filter(d=>d.stage===s.key);
+        const total=stageDeals.reduce((sum,d)=>sum+parseInt(d.value.replace(/[$,]/g,'')),0);
+        let cards='';
+        stageDeals.forEach(d=>{
+            cards+=`<div class="pipe-card"><div class="pipe-card-title">${d.title}</div><div class="pipe-card-value">${d.value}</div><div class="pipe-card-meta"><span><i class="fas fa-building"></i>${d.company}</span><span><i class="fas fa-user"></i>${d.contact}</span></div><div class="pipe-card-foot"><div class="d-flex align-center gap-1"><div class="prob-bar"><div class="prob-fill" style="width:${d.prob}%"></div></div><span class="text-sm text-secondary">${d.prob}%</span></div><img src="https://ui-avatars.com/api/?name=${d.avatar}&background=${d.color.replace('#','')}&color=fff&size=22"></div></div>`;
+        });
+        html+=`<div class="pipe-col"><div class="pipe-head" style="border-top:3px solid ${s.color}"><div><span class="pipe-title">${s.label}</span><br><span class="pipe-total">$${(total/1000).toFixed(0)}K</span></div><span class="pipe-count">${stageDeals.length}</span></div><div class="pipe-body">${cards}</div></div>`;
+    });
+    document.getElementById('pipelineBoard').innerHTML=html;
+}
+
+function renderTasks(){
+    let html='';
+    const statusColors={pending:'#F59E0B',in_progress:'#3B82F6',completed:'#10B981',cancelled:'#6B7280'};
+    const prioColors={low:'#10B981',medium:'#F59E0B',high:'#F97316',urgent:'#EF4444'};
+    const typeIcons={call:'fa-phone',email:'fa-envelope',meeting:'fa-users',task:'fa-tasks',follow_up:'fa-redo',deadline:'fa-clock'};
+    tasks.forEach(t=>{
+        const isDone=t.status==='completed';
+        html+=`<tr style="${isDone?'opacity:.6':''}"><td><span class="task-check ${isDone?'done':''}" onclick="this.classList.toggle('done')"><i class="fas ${isDone?'fa-check-circle':'fa-circle'}"></i></span></td><td><span style="${isDone?'text-decoration:line-through':''}" class="text-bold">${t.title}</span>${t.overdue?' <span class="badge badge-danger" style="font-size:.6rem">Overdue</span>':''}</td><td><span class="badge" style="background:${statusColors[t.status]}20;color:${statusColors[t.status]}">${t.status.replace('_',' ')}</span></td><td><span class="badge" style="background:${prioColors[t.priority]}20;color:${prioColors[t.priority]}">${t.priority}</span></td><td class="text-sm"><i class="fas ${typeIcons[t.type]||'fa-check'}"></i> ${t.type.replace('_',' ')}</td><td class="text-sm ${t.overdue?'text-danger text-bold':'text-secondary'}">${t.due}</td><td class="text-sm">${t.assignee}</td><td><div class="t-actions"><button class="btn btn-ghost btn-sm"><i class="fas fa-eye"></i></button><button class="btn btn-ghost btn-sm"><i class="fas fa-edit"></i></button></div></td></tr>`;
+    });
+    document.getElementById('tasksTable').innerHTML=html;
+}
+
+function renderNotes(){
+    const typeIcons={call_log:'fa-phone',meeting_note:'fa-handshake',email_log:'fa-envelope',internal:'fa-lock',general:'fa-sticky-note'};
+    let html='';
+    notes.forEach(n=>{
+        html+=`<div class="card" style="${n.pinned?'border-left:3px solid var(--warning);background:linear-gradient(135deg,#FFFBEB 0%,#fff 20%)':''}"><div class="card-body"><div class="d-flex align-center gap-1 mb-2"><span class="badge badge-secondary"><i class="fas ${typeIcons[n.type]||'fa-sticky-note'}"></i> ${n.type.replace('_',' ')}</span>${n.pinned?'<i class="fas fa-thumbtack text-warning"></i>':''}</div><h4 style="font-size:.95rem;font-weight:600;margin-bottom:6px;">${n.title}</h4><p class="text-secondary" style="font-size:.85rem;line-height:1.6;margin-bottom:10px;">${n.body}</p><div class="d-flex align-center gap-1"><span class="text-sm text-secondary">${n.author} · ${n.time}</span></div></div></div>`;
+    });
+    document.getElementById('notesGrid').innerHTML=html;
+}
+
+// ═══ NAVIGATION ═══
+function showPage(page, navEl){
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    document.querySelectorAll('.nav-link').forEach(n=>n.classList.remove('active'));
+    document.getElementById('page-'+page).classList.add('active');
+    if(navEl) navEl.classList.add('active');
+    closeSidebar();
+    if(page==='reports') renderReportCharts();
+}
+
+function switchTab(tabId, el){
+    const parent = el.closest('.card');
+    parent.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    parent.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById(tabId).classList.add('active');
+}
+
+function toggleSidebar(){document.getElementById('sidebar').classList.toggle('open');document.getElementById('overlay').classList.toggle('show')}
+function closeSidebar(){document.getElementById('sidebar').classList.remove('open');document.getElementById('overlay').classList.remove('show')}
+function openModal(id){document.getElementById(id).classList.add('show')}
+function closeModal(id){document.getElementById(id).classList.remove('show')}
+
+function showAlert(msg,type){
+    type=type||'success';
+    const icons={success:'fa-check-circle',error:'fa-exclamation-circle',info:'fa-info-circle',warning:'fa-exclamation-triangle'};
+    const colors={success:'var(--success-light);color:#059669;border:1px solid #A7F3D0',error:'var(--danger-light);color:#DC2626;border:1px solid #FECACA',info:'var(--info-light);color:#2563EB;border:1px solid #93C5FD',warning:'var(--warning-light);color:#D97706;border:1px solid #FDE68A'};
+    const el=document.createElement('div');
+    el.className='alert alert-'+type;
+    el.style.cssText='animation:slideIn .3s ease;min-width:300px;box-shadow:var(--shadow-lg)';
+    el.innerHTML=`<i class="fas ${icons[type]}"></i><span>${msg}</span><button class="alert-close" onclick="this.parentElement.remove()"><i class="fas fa-times"></i></button>`;
+    document.getElementById('alertBox').appendChild(el);
+    setTimeout(()=>{el.style.opacity='0';setTimeout(()=>el.remove(),300)},4000);
+}
+
+// ═══ CHARTS ═══
+function renderCharts(){
+    // Revenue Chart
+    new Chart(document.getElementById('revenueChart').getContext('2d'),{
+        type:'line',
+        data:{labels:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],datasets:[{label:'Revenue',data:[65000,78000,82000,91000,86000,95000,108000,112000,99000,115000,124000,0],borderColor:'#4F46E5',backgroundColor:'rgba(79,70,229,.08)',borderWidth:2.5,fill:true,tension:.4,pointBackgroundColor:'#4F46E5',pointBorderColor:'#fff',pointBorderWidth:2,pointRadius:4}]},
+        options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{callback:v=>'$'+(v/1000)+'K'}},x:{grid:{display:false}}}}
+    });
+    // Lead Source
+    new Chart(document.getElementById('leadSourceChart').getContext('2d'),{
+        type:'doughnut',
+        data:{labels:['Website','Referral','Social Media','Trade Show','Email','Cold Call'],datasets:[{data:[35,25,18,12,7,3],backgroundColor:['#4F46E5','#10B981','#F59E0B','#EF4444','#3B82F6','#8B5CF6'],borderWidth:0,hoverOffset:6}]},
+        options:{responsive:true,maintainAspectRatio:false,cutout:'60%',plugins:{legend:{position:'bottom',labels:{padding:10,usePointStyle:true}}}}
+    });
+}
+
+function renderReportCharts(){
+    const ctx1=document.getElementById('salesRepChart');
+    const ctx2=document.getElementById('dealTrendChart');
+    if(ctx1 && !ctx1._chartRendered){
+        new Chart(ctx1.getContext('2d'),{type:'bar',data:{labels:['John Smith','Sarah Johnson','Emily Davis','Michael Brown','David Lee'],datasets:[{label:'Revenue',data:[245000,198000,176000,142000,98000],backgroundColor:['#4F46E5','#10B981','#F59E0B','#3B82F6','#8B5CF6'],borderRadius:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{callback:v=>'$'+(v/1000)+'K'}},x:{grid:{display:false}}}}});
+        ctx1._chartRendered=true;
+    }
+    if(ctx2 && !ctx2._chartRendered){
+        new Chart(ctx2.getContext('2d'),{type:'line',data:{labels:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov'],datasets:[{label:'Won',data:[5,7,6,8,9,7,11,10,8,12,14],borderColor:'#10B981',backgroundColor:'rgba(16,185,129,.1)',fill:true,tension:.4},{label:'Lost',data:[3,2,4,3,2,4,3,5,2,3,4],borderColor:'#EF4444',backgroundColor:'rgba(239,68,68,.1)',fill:true,tension:.4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}},scales:{y:{beginAtZero:true},x:{grid:{display:false}}}}});
+        ctx2._chartRendered=true;
+    }
+}
+
+// Close modals on overlay click
+document.querySelectorAll('.modal-overlay').forEach(o=>{o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('show')})});
+
+// Escape key
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.modal-overlay.show').forEach(m=>m.classList.remove('show'))});
+
+// ═══ INIT ═══
+document.addEventListener('DOMContentLoaded',function(){
+    renderContacts();
+    renderCompanies();
+    renderLeads();
+    renderPipeline();
+    renderTasks();
+    renderNotes();
+    renderCharts();
+});
+</script>
+<style>@keyframes slideIn{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:translateX(0)}}</style>
+</body>
+</html>
